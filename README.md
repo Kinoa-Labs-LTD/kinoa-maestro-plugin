@@ -11,4 +11,4 @@ Kinoa - Maestro is a plugin for Claude (Claude Code and Cowork): one entry point
 /plugin install kinoa@maestro
 ```
 
- You need access to the Kinoa MCP server.
+You need access to the Kinoa MCP server.
