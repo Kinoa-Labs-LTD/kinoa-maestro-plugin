@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metric investigation</title>
+<meta name="claude:search" content="A live investigation page for a change in a game metric. A vertical ladder of checks fills in one by one, each with a finding, a grade and a chart or table, while a side column collects ruled-out explanations and data limits. It ends with a highlighted summary. Resembles a case file or a progress timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an analyst's case file, calm and exact
+   IDEA an audit trail, a ladder of checks each signed off as it completes
+   PICTURE the ladder: a rail of nodes, each rung holding its finding, grade and visual
+   COLOUR white ground, ink #101418, slate rules, yellow #ffd84a on the headline figure and changed period, blue for table bars
+   TYPE Manrope 800 display + Manrope text
+   LAYOUT header band; ladder two thirds left, sticky ruled-out rail right; under 820px the rail follows the ladder */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6672,#9aa5b1);--rule:light-dark(#e1e5e9,#29313a);--soft:light-dark(#f4f6f8,#182029);--yel:#ffd84a;--ysoft:light-dark(#fff3bf,#3b3313);--old:light-dark(#aab4be,#56616c);--acc:light-dark(#2453c4,#8fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:24px}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px) 8px}
+.in{max-width:1240px;margin:0 auto}
+.meta{color:var(--mute);font-size:14px;margin:0 0 6px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 14px;text-wrap:balance}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.status{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--soft)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.status.live i{background:var(--yel);box-shadow:0 0 0 3px color-mix(in srgb,var(--yel) 35%,transparent)}
+.note{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);padding:24px max(5vw,16px) 48px;max-width:calc(1240px + 10vw);margin:0 auto}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+ol.lad{list-style:none;margin:0;padding:0}
+.rung{position:relative;padding:0 0 30px 48px}
+.rung::before{content:"";position:absolute;left:14px;top:34px;bottom:4px;border-left:2px dashed var(--rule)}
+.rung.done::before{border-left:2px solid var(--ink)}
+.rung:last-child::before{display:none}
+.node{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;border:2px solid var(--rule);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--mute);background:var(--bg)}
+.running .node{border-color:var(--ink);color:var(--ink);border-style:dashed;animation:spin 3s linear infinite}
+.running .node span{animation:spin 3s linear infinite reverse}
+.done .node{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sum.done .node{background:var(--yel);border-color:var(--yel);color:#101418}
+@keyframes spin{to{transform:rotate(360deg)}}
+h3{font-size:19px;line-height:1.25;margin:2px 0 14px;font-weight:800;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.pending h3{color:var(--mute);font-weight:700}
+.chip{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;border:1.5px solid var(--ink);max-width:100%}
+.chip.main{background:var(--ink);color:var(--bg)}.chip.soft{border-color:var(--old);color:var(--mute)}
+.wait{color:var(--mute);font-size:14px;margin:0}
+.skel b{display:block;height:12px;border-radius:6px;margin:10px 0;background:linear-gradient(90deg,var(--soft),var(--rule),var(--soft));background-size:200% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.body>p{margin:0 0 12px;max-width:62ch}
+.vis{margin-top:4px}
+.tabs{display:inline-flex;gap:6px;margin-bottom:8px}
+.tabs button,.cp{display:inline-grid;place-items:center;min-width:36px;min-height:32px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.tabs button:focus-visible,.cp:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.foot{display:flex;justify-content:flex-end;margin-top:6px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:0 0 4px}
+.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Manrope,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:700;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule)}
+td{padding:6px 8px;border-bottom:1px solid var(--rule)}
+th.r,.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.bc{position:relative;min-width:7em}
+td.bc .bg{position:absolute;right:0;top:4px;bottom:4px;background:color-mix(in srgb,var(--acc) 30%,transparent);border-radius:2px}
+td.bc .tx{position:relative}
+td.best .tx{color:var(--acc)}
+.hl td{background:var(--ysoft);font-weight:700}
+.hb{display:grid;gap:8px;font-size:14px}.hr{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.track{height:22px;background:var(--soft);border-radius:2px}.track div{height:100%;background:var(--ink);border-radius:2px}
+.track.o div{background:var(--old)}
+.hb .v{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.hb small{color:var(--mute);font-weight:500}
+.card{border:2px solid var(--ink);border-radius:10px;padding:18px 20px}
+.card .lab{font-size:13px;font-weight:800;margin:0 0 6px}
+.card .lead{font-size:18px;line-height:1.4;margin:0 0 8px}
+.card ul{margin:8px 0 14px;padding-left:20px}.card li{margin:4px 0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px}
+.tile b{display:block;font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile span{font-size:13px;color:var(--mute)}
+.tile.a{background:var(--yel);border-color:var(--yel);color:#101418}.tile.a span{color:#3a3a2a}
+h4{font-size:16px;font-weight:800;margin:20px 0 8px}
+ul.fl{margin:0;padding-left:20px}ul.fl li{margin:6px 0}
+a{color:var(--ink)}
+aside{align-self:start}
+@media(min-width:821px){aside{position:sticky;top:16px}}
+aside h2{font-size:17px;font-weight:800;margin:0 0 10px;display:flex;justify-content:space-between}
+aside h2 span{color:var(--mute);font-weight:700}
+.pane{background:var(--soft);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.pane ul{list-style:none;margin:0;padding:0}
+.pane li{padding:10px 0;border-top:1px solid var(--rule);font-size:14px}
+.pane li:first-child{border-top:0;padding-top:0}
+.pane li strong{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:15px}
+#ro li strong::before{content:"✕";color:var(--mute);font-weight:800}
+#lim li strong::before{content:"–"}
+.empty{color:var(--mute);font-size:14px;margin:0}
+@media(max-width:520px){.tiles{grid-template-columns:minmax(0,1fr)}.hr{grid-template-columns:minmax(0,1fr) auto}.hr .track{grid-column:1/-1;order:3}td.bc{min-width:5em}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<!-- DATA: one JSON value per line. Replace every line for a run; keep the order: meta, one "step" line per plan
+     step, ruled, limits, summary. In JSON strings write < as \u003c, and escape " and \. -->
+<script type="application/json" class="d" data-k="meta">{"game":"Sunny Farm","metric":"D1 retention","question":"Why did D1 retention rise from 30 Nov?","started":"8 Dec 2026, 10:14 UTC","finished":"8 Dec 2026, 10:21 UTC","sample":true}</script>
+<script type="application/json" class="d" data-k="step">{"title":"What moved","state":"done","text":"D1 rose to **43.6%** for the 2 140 players who registered in the week of 30 Nov, from 39.8% and 40.2% the two weeks before. Early October sat at 43.8–45.1%, so part of the rise is a recovery.","grades":[{"what":"Recovery from the November dip","grade":"contributes"}],"visual":{"type":"table","label":"D1 and new players by registration week","columns":[{"label":"Registered week of"},{"label":"New players","num":true},{"label":"D1","num":true,"bar":true}],"rows":[{"cells":["12 Oct",{"t":"2 410","v":2410},{"t":"45.1%","v":45.1}]},{"cells":["19 Oct",{"t":"2 380","v":2380},{"t":"44.3%","v":44.3}]},{"cells":["26 Oct",{"t":"2 290","v":2290},{"t":"43.8%","v":43.8}]},{"cells":["2 Nov",{"t":"2 350","v":2350},{"t":"41.9%","v":41.9}]},{"cells":["9 Nov",{"t":"2 260","v":2260},{"t":"39.6%","v":39.6}]},{"cells":["16 Nov",{"t":"2 190","v":2190},{"t":"39.8%","v":39.8}]},{"cells":["23 Nov",{"t":"2 230","v":2230},{"t":"40.2%","v":40.2}]},{"cells":["30 Nov",{"t":"2 140","v":2140},{"t":"43.6%","v":43.6}],"hl":true}]}}</script>
+<script type="application/json" class="d" data-k="step">{"title":"When it started","state":"done","text":"The jump starts on 30 Nov, the day 1.2.52 shipped, and holds through 1.2.53 on 3 Dec. The eight days before sit between 39.5% and 40.5%.","visual":{"type":"line","label":"Daily D1 retention by registration day, release dates marked","xLabel":"Registered","unit":"%","decimals":1,"x":["22 Nov","23 Nov","24 Nov","25 Nov","26 Nov","27 Nov","28 Nov","29 Nov","30 Nov","1 Dec","2 Dec","3 Dec","4 Dec","5 Dec","6 Dec"],"series":[{"name":"D1","values":[40.4,39.6,40.1,39.8,40.5,39.9,40.2,39.5,42.8,43.5,43.9,43.1,44.0,43.8,44.1]}],"markers":[{"at":"30 Nov","label":"1.2.52"},{"at":"3 Dec","label":"1.2.53"}],"shade":{"from":"30 Nov","to":"6 Dec"}}}</script>
+<script type="application/json" class="d" data-k="step">{"title":"Old vs new version, same days","state":"done","text":"On the same days, players on the new version kept 44.4% against 41.3% on the old one, 7.5% higher. That gap explains 64% of the rise.","grades":[{"what":"Game versions 1.2.52 and 1.2.53","grade":"main driver"}],"visual":{"type":"bars","label":"D1 by game version, 30 Nov – 6 Dec","valueLabel":"D1","rows":[{"label":"New version (1.2.52–53)","note":"1 610 players","v":44.4,"t":"44.4%"},{"label":"Old version, same days","note":"530 players","v":41.3,"t":"41.3%","muted":true},{"label":"Before release, 16–29 Nov","note":"4 420 players","v":40.0,"t":"40.0%","muted":true}]}}</script>
+<script type="application/json" class="d" data-k="step">{"title":"Onboarding","state":"done","text":"New-version players finish the tutorial more often, 71.0% against 60.0%. The gap opens at the first harvest.","backs":3,"visual":{"type":"table","label":"Tutorial steps reached, old and new version","columns":[{"label":"Step reached"},{"label":"Old","num":true,"bar":true},{"label":"New","num":true,"bar":true}],"rows":[{"cells":["Tutorial started",{"t":"95.0%","v":95},{"t":"96.0%","v":96}]},{"cells":["First crop planted",{"t":"83.0%","v":83},{"t":"88.0%","v":88}]},{"cells":["First harvest",{"t":"70.0%","v":70},{"t":"79.0%","v":79}]},{"cells":["Tutorial completed",{"t":"60.0%","v":60},{"t":"71.0%","v":71}],"hl":true}]}}</script>
+<script type="application/json" class="d" data-k="step">{"title":"Rule out the rest","state":"done","text":"Five other explanations checked against the same days. None lines up with the rise; each is listed under Ruled out."}</script>
+<script type="application/json" class="d" data-k="ruled">[{"what":"A/B tests","grade":"ruled out","why":"The only test on new players ended 18 Nov, 12 days before the rise."},{"what":"Push campaigns","grade":"ruled out","why":"None sent to new players 25 Nov – 6 Dec."},{"what":"Flows","grade":"ruled out","why":"No flow for new players changed since 12 Nov."},{"what":"Winter sale in-app","grade":"unlikely","why":"Live from 2 Dec, two days after D1 rose, and shown from day 2 only."},{"what":"Install mix","grade":"unlikely","why":"With the previous fortnight’s country shares, D1 would still be 43.4%."}]</script>
+<script type="application/json" class="d" data-k="limits">[{"what":"No platform split","why":"The platform field is empty in this project."},{"what":"D7 not known yet","why":"Complete for these players from 14 Dec."}]</script>
+<script type="application/json" class="d" data-k="summary">{"lead":"D1 retention rose 9.0% to **43.6%** for players registered 30 Nov – 6 Dec, in step with game versions 1.2.52 and 1.2.53, which explain 64% of the rise.","confidence":"medium","reason":"the version gap is clear, but release-day players may not be typical.","bullets":["Same-day gap of 44.4% against 41.3% (step 3), backed by tutorial completion of 71.0% against 60.0% (step 4).","A/B tests, pushes and flows ruled out; the winter sale and install mix unlikely.","D1 only, registrations 30 Nov – 6 Dec; D7 from 14 Dec."],"tiles":[{"t":"43.6%","l":"30 Nov – 6 Dec"},{"t":"40.0%","l":"16–29 Nov"},{"t":"+9.0%","l":"change"}]}</script>
+<!-- END DATA -->
+<header class="band"><div class="in">
+<p class="meta" id="meta"></p>
+<h1 id="q"></h1>
+<div class="bar"><span class="status" id="st"><i></i><span id="stt"></span></span><span class="note" id="smp"></span></div>
+</div></header>
+<div class="grid">
+<ol class="lad" id="lad"></ol>
+<aside>
+<section class="pane"><h2>Ruled out <span id="rc"></span></h2><ul id="ro"></ul><p class="empty" id="roe">Nothing ruled out yet.</p></section>
+<section class="pane"><h2>Limits</h2><ul id="lim"></ul><p class="empty" id="lime"></p></section>
+</aside>
+</div>
+<script>
+{
+const D={},steps=[];
+document.querySelectorAll('script.d').forEach(s=>{let v=null;try{v=JSON.parse(s.textContent)}catch(e){}
+  if(s.dataset.k==='step'){if(v)steps.push(v)}else D[s.dataset.k]=v});
+const meta=D.meta||{},ruled=D.ruled||[],lims=D.limits||[],sum=D.summary||null;
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rich=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const cellT=c=>c&&typeof c==='object'?c.t:c;
+const cellV=c=>c&&typeof c==='object'&&c.v!=null?c.v:String(c??'').replace(/[  ]/g,'');
+const chipCls=g=>g==='main driver'?'main':g==='contributes'?'':'soft';
+const chip=(txt,g)=>`<span class="chip ${chipCls(g)}">${esc(txt)}</span>`;
+const I={table:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="M1.5 6.5h13M1.5 10h13M6 6.5v7"/></svg>',
+ line:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 13.5l4-5 3 3 6-7"/></svg>',
+ bars:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5h9M2 8h12M2 12.5h6"/></svg>',
+ copy:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 5.5v-3h-8v8h3"/></svg>',
+ tick:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3 3 7-7"/></svg>'};
+const tsvs=[],lines=[];
+const tableHTML=(cols,rows)=>{
+  const mx=cols.map((c,j)=>c.bar?Math.max(...rows.map(r=>Number(cellV(r.cells[j]))||0)):0);
+  return `<div class="scroll"><table><thead><tr>${cols.map(c=>`<th class="${c.num?'r':''}">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.hl?'hl':''}">${cols.map((c,j)=>{const x=r.cells[j];
+    if(!c.bar)return `<td class="${c.num?'r':''}">${esc(cellT(x))}</td>`;
+    const v=Number(cellV(x))||0,w=mx[j]?Math.round(v/mx[j]*1000)/10:0;
+    return `<td class="r bc${v===mx[j]&&v?' best':''}"><span class="bg" style="width:${w}%"></span><span class="tx">${esc(cellT(x))}</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`};
+const tsvOf=(cols,rows)=>[cols.map(c=>c.label),...rows.map(r=>cols.map((c,j)=>cellV(r.cells[j])))].map(r=>r.join('\t')).join('\n');
+const fmt=(v,d,u)=>{if(v==null)return '';const n=Number(v),[a,b]=Math.abs(n).toFixed(d??1).split('.');
+  return (n<0?'-':'')+a.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(b?'.'+b:'')+(u||'')};
+const vis=(v,k)=>{if(!v||!v.type)return '';let cols,rows,graph='';
+  if(v.type==='table'){cols=v.columns||[];rows=v.rows||[]}
+  else if(v.type==='line'){cols=[{label:v.xLabel||'Date'},...(v.series||[]).map(s=>({label:s.name,num:true}))];
+    rows=(v.x||[]).map((x,i)=>({cells:[x,...v.series.map(s=>({t:fmt(s.values[i],v.decimals,v.unit),v:s.values[i]}))]}));
+    const cl=['var(--ink)','var(--acc)','var(--old)'];
+    graph=`${v.series.length>1?`<p class="leg">${v.series.map((s,i)=>`<span><i style="background:${cl[i%3]}"></i>${esc(s.name)}</span>`).join('')}</p>`:''}<div class="fig"><svg id="ln${k}" role="img" aria-label="${esc(v.label)}"></svg></div>`;
+    lines.push([k,v])}
+  else if(v.type==='bars'){cols=[{label:v.rowLabel||''},{label:'Note'},{label:v.valueLabel||'Value',num:true}];
+    rows=(v.rows||[]).map(r=>({cells:[r.label,r.note||'',{t:r.t,v:r.v}]}));
+    const mx=Math.max(...v.rows.map(r=>Number(r.v)||0));
+    graph=`<div class="hb" role="img" aria-label="${esc(v.label)}">${v.rows.map(r=>`<div class="hr"><span>${esc(r.label)}${r.note?`<br><small>${esc(r.note)}</small>`:''}</span><div class="track${r.muted?' o':''}"><div style="width:${mx?Math.round((Number(r.v)||0)/mx*1000)/10:0}%"></div></div><span class="v">${esc(r.t)}</span></div>`).join('')}</div>`}
+  else return '';
+  tsvs[k]=tsvOf(cols,rows);
+  const tbl=tableHTML(cols,rows);
+  const foot=`<div class="foot"><button class="cp" type="button" data-cp="${k}" aria-label="Copy table" title="Copy table">${I.copy}</button></div>`;
+  if(!graph)return `<div class="vis">${tbl}${foot}</div>`;
+  return `<div class="vis" id="v${k}"><div class="tabs"><button type="button" data-tab="t" aria-label="Table" title="Table">${I.table}</button><button type="button" class="on" data-tab="g" aria-label="Graph" title="Graph">${I[v.type]}</button></div><div data-p="g">${graph}</div><div data-p="t" hidden>${tbl}</div>${foot}</div>`};
+const N=steps.length,run=steps.findIndex(s=>s.state==='running'),all=N>0&&steps.every(s=>s.state==='done');
+const skel='<div class="skel"><b style="width:70%"></b><b style="width:55%"></b><b style="width:85%"></b></div>';
+let html=steps.map((s,i)=>{const st=['pending','running','done'].includes(s.state)?s.state:'pending',done=st==='done';
+  const chips=done?(s.grades||[]).map(g=>chip(`${g.what} · ${g.grade}`,g.grade)).join('')+(s.backs?chip(`Backs step ${s.backs}`,'supports'):''):'';
+  return `<li class="rung ${st}" id="step-${i+1}"><div class="node"><span>${i+1}</span></div><h3>${esc(s.title)}${chips}${st==='pending'?chip('draft','draft'):''}</h3>${st==='pending'?'':st==='running'?skel:`<div class="body"><p>${rich(s.text)}</p>${vis(s.visual,i)}</div>`}</li>`}).join('');
+const sst=sum?'done':all?'running':'pending';
+html+=`<li class="rung sum ${sst}" id="summary"><div class="node"><span>✓</span></div><h3>Summary</h3>${sst==='pending'?'<p class="wait">Written when every step is done</p>':sst==='running'?skel:
+  `<div class="body"><div class="card"><p class="lead">${rich(sum.lead)}</p><p style="margin:0"><b>Confidence: ${esc(sum.confidence)}</b> · ${esc(sum.reason)}</p><ul>${(sum.bullets||[]).map(b=>`<li>${rich(b)}</li>`).join('')}</ul><div class="tiles">${(sum.tiles||[]).map((t,i)=>`<div class="tile${i?'':' a'}"><b>${esc(t.t)}</b><span>${esc(t.l)}</span></div>`).join('')}</div></div>
+  </div>`}</li>`;
+document.getElementById('lad').innerHTML=html;
+document.getElementById('meta').textContent=[meta.game,meta.metric,meta.started?`started ${meta.started}`:''].filter(Boolean).join(' · ');
+document.getElementById('q').textContent=meta.question||'Investigation';
+document.getElementById('smp').textContent=meta.sample?'Sample data.':'';
+const stE=document.getElementById('st');stE.className='status'+(sum?'':' live');
+document.getElementById('stt').textContent=sum?`Complete${meta.finished?` · ${meta.finished}`:''}`:run>=0?`Step ${run+1} of ${N} · ${steps[run].title}`:all?'Writing the summary':'Plan set · starting';
+document.getElementById('ro').innerHTML=ruled.map(r=>`<li><strong>${esc(r.what)} ${chip(r.grade,r.grade)}</strong>${rich(r.why)}</li>`).join('');
+document.getElementById('roe').style.display=ruled.length?'none':'';
+document.getElementById('rc').textContent=ruled.length||'';
+document.getElementById('lim').innerHTML=lims.map(m=>`<li><strong>${esc(m.what)}</strong>${rich(m.why)}</li>`).join('');
+const lime=document.getElementById('lime');lime.textContent=lims.length?'':sum?'None that weaken the conclusion.':'Listed once the checks finish.';lime.style.display=lims.length?'none':'';
+const drawLine=(svg,v)=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const narrow=W<520,x0=v.x||[],n=x0.length-1,mk=v.markers||[],d=v.decimals??1,u=v.unit||'';
+  const all=v.series.flatMap(s=>s.values).filter(a=>a!=null);if(!all.length)return;
+  let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*.15||Math.abs(hi)*.05||1;lo-=pad;hi+=pad;
+  const raw=(hi-lo)/(narrow?3:4),mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw);
+  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;const sd=Math.max(0,-Math.floor(Math.log10(step)+1e-9));
+  const l=narrow?40:50,r=narrow?48:60,t=mk.length>1?40:mk.length?26:12,b=26;
+  const X=i=>n>0?l+i*(W-l-r)/n:(l+W-r)/2,Y=a=>t+(hi-a)/(hi-lo)*(H-t-b),ix=a=>x0.indexOf(a),hs=n>0?(W-l-r)/n/2:0;
+  let o='';
+  if(v.shade&&ix(v.shade.from)>=0&&ix(v.shade.to)>=0){const a=Math.max(l,X(ix(v.shade.from))-hs),z=Math.min(W-r+hs,X(ix(v.shade.to))+hs);o+=`<rect x="${a}" y="${t}" width="${Math.max(0,z-a)}" height="${H-t-b}" fill="var(--ysoft)"/>`}
+  for(let g=lo;g<=hi+step/2;g+=step)o+=`<line x1="${l}" x2="${W-r}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--rule)"/><text x="${l-6}" y="${Y(g)+4}" text-anchor="end">${esc(fmt(g,sd,u))}</text>`;
+  mk.forEach((m,k)=>{const i=ix(m.at);if(i<0)return;const mx=X(i);o+=`<line x1="${mx}" x2="${mx}" y1="${t-4}" y2="${H-b}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${mx+4}" y="${k%2?t-6:t-22+(mk.length>1?0:16)}" style="fill:var(--ink);font-weight:700">${esc(m.label)}</text>`});
+  const every=Math.max(1,Math.ceil((n+1)/(narrow?4:8)));x0.forEach((a,i)=>{if(i%every===0)o+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${esc(a)}</text>`});
+  const cl=['var(--ink)','var(--acc)','var(--old)'],ends=[];
+  v.series.forEach((s,si)=>{let p='',pen=false;s.values.forEach((a,i)=>{if(a==null){pen=false;return}p+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(a).toFixed(1);pen=true});
+    o+=`<path d="${p}" fill="none" stroke="${cl[si%3]}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    if(n<=40)o+=s.values.map((a,i)=>a==null?'':`<circle cx="${X(i)}" cy="${Y(a)}" r="2.5" fill="var(--bg)" stroke="${cl[si%3]}" stroke-width="1.5"/>`).join('');
+    let li=s.values.length-1;while(li>=0&&s.values[li]==null)li--;if(li>=0)ends.push({y:Y(s.values[li]),x:X(li),t:fmt(s.values[li],d,u),c:cl[si%3]})});
+  ends.sort((a,b)=>a.y-b.y).forEach((e,i,a)=>{if(i&&e.y-a[i-1].y<16)e.y=a[i-1].y+16;o+=`<text x="${e.x+8}" y="${e.y+4}" style="fill:${e.c};font-weight:800">${esc(e.t)}</text>`});
+  svg.innerHTML=o};
+const lro=new ResizeObserver(()=>lines.forEach(([k,v])=>{const s=document.getElementById('ln'+k);if(s)drawLine(s,v)}));
+lines.forEach(([k])=>{const s=document.getElementById('ln'+k);if(s)lro.observe(s)});
+document.addEventListener('click',async e=>{
+  const tb=e.target.closest('[data-tab]');
+  if(tb){const box=tb.closest('.vis');box.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b===tb));box.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==tb.dataset.tab);return}
+  const cb=e.target.closest('[data-cp]');if(!cb)return;const txt=tsvs[cb.dataset.cp]||'';let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(err){const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e2){}ta.remove()}
+  if(ok){cb.innerHTML=I.tick;setTimeout(()=>{cb.innerHTML=I.copy},1500)}});
+}
+</script>
+</body></html>

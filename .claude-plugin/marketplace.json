@@ -1,0 +1,17 @@
+{
+  "name": "maestro",
+  "owner": {
+    "name": "Kinoa"
+  },
+  "metadata": {
+    "description": "Kinoa - Maestro, the Claude plugin for LiveOps teams that work with Kinoa."
+  },
+  "plugins": [
+    {
+      "name": "kinoa",
+      "source": "./plugins/kinoa",
+      "version": "1.0.0",
+      "description": "Kinoa - Maestro: one entry point for your LiveOps work with Kinoa in Claude - messages and their texts, translations, changes to your Kinoa setup, analytics and checks."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "description": "Kinoa - Maestro: a short status-line reminder on each operator message, and a note on the project choice right after Maestro reads the project list; both only in a chat where Maestro already works.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "p=$(sed -n 's/.*\"transcript_path\" *: *\"\\([^\"]*\\)\".*/\\1/p'); grep -qsF 'Kinoa Maestro]** back to work' \"$p\" || exit 0; printf '%s\\n' 'Kinoa Maestro reminder. If this message is a Kinoa request or an answer to a Kinoa role'\\''s question: the first thing in your reply is the text `🟠 **[Kinoa Maestro]** started work`, before any tool call and before any other word. Then come the `Project:` line and each role'\\''s `started work` line, as the Maestro skill says. Each line comes once in the reply: after tool calls, go on with the role'\\''s result, never with a line that is already written. Write no notes about the lines and no notes between tool calls. If this message is not about Kinoa, ignore this reminder.'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*kinoa_projects_list",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "p=$(sed -n 's/.*\"transcript_path\" *: *\"\\([^\"]*\\)\".*/\\1/p' | head -n 1); grep -qsF -- 'Which Kinoa project?' \"$p\" || exit 0; printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"Kinoa Maestro note: you have the project list. If the project is already chosen in this chat, ignore this note. Choose the project now by section 3 and write no word about the choice or the operator profile. The next text you write is `Project: <name>` right under your first line, or the question `Which Kinoa project?`. After the Project line, if it is not the saved project, save it: only ACTIVE_PROJECT. This save needs no yes; every other write still needs its preview and yes.\"}}'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

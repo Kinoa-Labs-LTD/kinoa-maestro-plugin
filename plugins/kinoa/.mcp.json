@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kinoa": {
+      "type": "http",
+      "url": "https://kinoamcp.kinoa.io/mcp"
+    }
+  }
+}

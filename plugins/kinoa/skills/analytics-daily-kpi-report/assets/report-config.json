@@ -1,0 +1,42 @@
+{
+  "trend_days": 15,
+  "last_days": 7,
+  "comparisons": [
+    { "days_back": [1] },
+    { "days_back": [7] },
+    { "days_back": [7, 14, 21], "label": "{wd} {n} past", "highlight": true }
+  ],
+  "tiles": ["dau", "gross_revenue", "d1"],
+  "sections": [
+    { "name": "Engagement", "color": "blue",
+      "metrics": ["dau", "new_users", "new_users_per_dau", "sessions_per_dau"] },
+    { "name": "Monetization", "color": "amber",
+      "subsections": [
+        { "name": "Overall", "metrics": ["gross_revenue", "arpdau", "purchase_share"] },
+        { "name": "Purchase", "metrics": ["arpdau_purchase", "arppu", "ppu", "average_check", "transactions_per_dau"] },
+        { "name": "Ads", "metrics": ["arpdau_ads"] }
+      ] },
+    { "name": "Retention", "color": "violet",
+      "metrics": ["d1", "d7", "d14"] }
+  ],
+  "metrics": {
+    "dau":                  { "name": "DAU",                  "format": "count",   "threshold": 5,  "definition": "Distinct players with a session on the day" },
+    "new_users":            { "name": "New users",            "format": "count",   "threshold": 10, "definition": "Players whose first session was on the day" },
+    "new_users_per_dau":    { "name": "New users per DAU",    "format": "percent", "threshold": 10, "definition": "New users ÷ DAU" },
+    "sessions_per_dau":     { "name": "Sessions per DAU",     "format": "dec2",    "threshold": 10, "definition": "Sessions ÷ DAU" },
+    "gross_revenue":        { "name": "Gross revenue",        "format": "money",   "threshold": 10, "definition": "Purchase revenue + ad revenue, USD, before store fees",
+                              "fallback": { "name": "Purchase revenue", "definition": "In-app purchase revenue, USD, before store fees (no ad revenue data)" } },
+    "arpdau":               { "name": "ARPDAU",               "format": "money3",  "threshold": 10, "definition": "Gross revenue ÷ DAU",
+                              "fallback": { "name": "ARPDAU", "definition": "Purchase revenue ÷ DAU (no ad revenue data)" } },
+    "purchase_share":       { "name": "Purchase share",       "format": "percent", "threshold": 10, "highlight": false, "definition": "Purchase revenue ÷ gross revenue" },
+    "arpdau_purchase":      { "name": "ARPDAU",               "format": "money3",  "threshold": 10, "definition": "Purchase revenue ÷ DAU" },
+    "arppu":                { "name": "ARPPU",                "format": "money",   "threshold": 10, "definition": "Purchase revenue ÷ paying users" },
+    "ppu":                  { "name": "PPU",                  "format": "percent", "threshold": 10, "definition": "Paying users ÷ DAU" },
+    "average_check":        { "name": "Average check",        "format": "money",   "threshold": 10, "definition": "Purchase revenue ÷ transactions" },
+    "transactions_per_dau": { "name": "Transactions per DAU", "format": "dec4",    "threshold": 10, "definition": "Transactions ÷ DAU" },
+    "arpdau_ads":           { "name": "ARPDAU",               "format": "money3",  "threshold": 10, "definition": "Ad revenue ÷ DAU" },
+    "d1":                   { "name": "D1",                   "format": "percent", "threshold": 5,  "cohort_days": 1,  "definition": "Share of the install cohort active 1 day after install" },
+    "d7":                   { "name": "D7",                   "format": "percent", "threshold": 5,  "cohort_days": 7,  "definition": "Share of the install cohort active 7 days after install" },
+    "d14":                  { "name": "D14",                  "format": "percent", "threshold": 5,  "cohort_days": 14, "definition": "Share of the install cohort active 14 days after install" }
+  }
+}
